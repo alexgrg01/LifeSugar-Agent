@@ -1,0 +1,103 @@
+openapi: "3.0.0"
+
+info:
+  title: Open Food Facts API
+  description: >
+    API pública y gratuita de Open Food Facts para obtener datos nutricionales
+    verificados de alimentos (carbohidratos, proteínas, grasas, calorías) por 100g.
+    No requiere autenticación. Cubre más de 3 millones de productos.
+  version: "2.0"
+
+servers:
+  - url: https://world.openfoodfacts.org
+
+paths:
+  /api/v2/search:
+    get:
+      operationId: search_food
+      summary: Busca un alimento y devuelve sus datos nutricionales por 100g
+      description: >
+        Realiza una búsqueda de alimentos por nombre y devuelve los valores
+        nutricionales por 100g del primer resultado relevante encontrado.
+        Usa los campos carbohydrates_100g, proteins_100g, fat_100g y
+        energy-kcal_100g para calcular la nutrición de una porción concreta.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: >
+            Nombre del alimento a buscar. Puede estar en español o inglés.
+            Ejemplos: "arroz blanco cocido", "pollo pechuga plancha", "pan integral".
+          schema:
+            type: string
+        - name: fields
+          in: query
+          required: false
+          description: >
+            Campos de la respuesta a devolver, separados por comas.
+            Usar siempre: "product_name,nutriments"
+          schema:
+            type: string
+            default: "product_name,nutriments"
+        - name: page_size
+          in: query
+          required: false
+          description: Número máximo de resultados a devolver (máximo 5 para mantener latencia baja).
+          schema:
+            type: integer
+            default: 3
+            maximum: 5
+        - name: lc
+          in: query
+          required: false
+          description: Código de idioma para la búsqueda. Usar "es" para español.
+          schema:
+            type: string
+            default: "es"
+
+      responses:
+        "200":
+          description: Lista de productos encontrados con sus datos nutricionales por 100g.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                    description: Número total de resultados encontrados.
+                  products:
+                    type: array
+                    description: Lista de productos que coinciden con la búsqueda.
+                    items:
+                      type: object
+                      properties:
+                        product_name:
+                          type: string
+                          description: Nombre del producto en la base de datos.
+                        nutriments:
+                          type: object
+                          description: Valores nutricionales por 100g del producto.
+                          properties:
+                            carbohydrates_100g:
+                              type: number
+                              description: Gramos de carbohidratos por 100g de producto.
+                            proteins_100g:
+                              type: number
+                              description: Gramos de proteínas por 100g de producto.
+                            fat_100g:
+                              type: number
+                              description: Gramos de grasas por 100g de producto.
+                            energy-kcal_100g:
+                              type: number
+                              description: Calorías (kcal) por 100g de producto.
+                            sugars_100g:
+                              type: number
+                              description: Gramos de azúcares por 100g de producto.
+                            fiber_100g:
+                              type: number
+                              description: Gramos de fibra por 100g de producto.
+        "400":
+          description: Parámetros de búsqueda inválidos.
+        "500":
+          description: Error interno del servidor de Open Food Facts.
